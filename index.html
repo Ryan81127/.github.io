@@ -1,0 +1,379 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>六六大順的人生檢測</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        yellow: '#FACC15',
+                        green: '#22C55E',
+                        red: '#EF4444',
+                        orange: '#F97316',
+                        purple: '#A855F7',
+                        lightblue: '#93C5FD',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary focus:outline-none;
+            }
+            .card-shadow {
+                @apply shadow-lg hover:shadow-xl transition-shadow duration-300;
+            }
+            .btn-hover {
+                @apply transform transition-transform duration-200 hover:scale-105;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- 标题区域 - 已移除小字说明 -->
+        <header class="text-center mb-10">
+            <h1 class="text-[clamp(1.8rem,4vw,2.8rem)] font-bold text-gray-800 mb-3">六六大順的人生檢測</h1>
+        </header>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <!-- 扇形图区域 -->
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <div class="flex justify-center">
+                    <div class="relative w-full max-w-md aspect-square mx-auto">
+                        <canvas id="sectorChart" class="w-full h-full"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <div class="text-3xl font-bold text-gray-800" id="totalPercentage">0%</div>
+                            <div class="text-gray-500 text-sm">人生總和</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 控制面板 -->
+            <div class="bg-white rounded-xl p-6 card-shadow">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fa fa-sliders mr-2 text-blue-500"></i>調整人生比例
+                </h2>
+                <form id="percentageForm" class="space-y-4">
+                    <div id="inputsContainer" class="space-y-3">
+                        <!-- 输入框将通过JavaScript动态生成 -->
+                    </div>
+                    <div class="pt-2 grid grid-cols-2 gap-3">
+                        <button type="button" id="resetBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center btn-hover">
+                            <i class="fa fa-refresh mr-2"></i>重置為零
+                        </button>
+                        <button type="button" id="perfectBtn" class="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center btn-hover">
+                            <i class="fa fa-star mr-2"></i>六六大順的人生
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 已移除人生成長階段部分 -->
+        
+        <!-- 页脚 -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>六六大順的人生檢測工具 © 2023</p>
+        </footer>
+    </div>
+
+    <script>
+        // 强制刷新页面以确保更新生效
+        if (window.performance) {
+            if (performance.navigation.type === 1) {
+                // 页面是通过刷新加载的，执行初始化
+            } else {
+                // 首次加载或从其他页面导航而来，强制刷新一次
+                window.location.reload(true);
+            }
+        }
+
+        // 类别数据（按要求顺序排列，成就放最后）
+        const categories = [
+            { name: "財富", color: "#FACC15", layers: ["#FEF9C3", "#FEF3C7", "#FDE68A", "#FCD34D", "#FBBF24", "#F59E0B", "#FBB347", "#FAA31B", "#F97316", "#EA580C"] },
+            { name: "健康", color: "#22C55E", layers: ["#D1FAE5", "#A7F3D0", "#6EE7B7", "#34D399", "#10B981", "#059669", "#047857", "#065F46", "#064E3B", "#033F2E"] },
+            { name: "時間", color: "#EF4444", layers: ["#FEE2E2", "#FECACA", "#FCA5A5", "#F87171", "#EF4444", "#DC2626", "#B91C1C", "#991B1B", "#7F1D1D", "#6B2121"] },
+            { name: "孝順", color: "#F97316", layers: ["#FFEDD5", "#FED7AA", "#FDBA74", "#FB923C", "#F97316", "#EA580C", "#C2410C", "#9A3412", "#7C2D12", "#652B09"] },
+            { name: "旅遊", color: "#A855F7", layers: ["#F3E8FF", "#EDE9FE", "#DDD6FE", "#C4B5FD", "#A78BFA", "#8B5CF6", "#7C3AED", "#6D28D9", "#5B21B6", "#4C1D95"] },
+            { name: "成就", color: "#93C5FD", layers: ["#EBF4FF", "#DBEAFE", "#BFDBFE", "#93C5FD", "#60A5FA", "#3B82F6", "#2563EB", "#1D4ED8", "#1E40AF", "#1E3A8A"] }
+        ];
+        
+        // 初始化百分比（全部为0%）
+        let percentages = Array(categories.length).fill(0);
+        
+        // 获取Canvas元素和上下文
+        const canvas = document.getElementById('sectorChart');
+        const ctx = canvas.getContext('2d');
+        const totalPercentageEl = document.getElementById('totalPercentage');
+        
+        // 设置Canvas尺寸以确保高清显示
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const size = Math.min(container.clientWidth, container.clientHeight);
+            
+            // 设置Canvas的实际尺寸（考虑设备像素比以获得清晰图像）
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            
+            // 调整绘图上下文的比例
+            ctx.scale(dpr, dpr);
+            
+            // 设置CSS尺寸
+            canvas.style.width = `${size}px`;
+            canvas.style.height = `${size}px`;
+            
+            // 重绘图表
+            drawChart();
+        }
+        
+        // 当窗口大小改变时重新调整Canvas
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 初始化Canvas尺寸
+        resizeCanvas();
+        
+        // 绘制扇形图
+        function drawChart() {
+            const centerX = canvas.clientWidth / 2;
+            const centerY = canvas.clientHeight / 2;
+            const radius = Math.min(centerX, centerY) * 0.85; // 稍微小于一半，留出边缘空间
+            
+            // 清除画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 计算总百分比
+            const totalPercentage = percentages.reduce((a, b) => a + b, 0);
+            totalPercentageEl.textContent = `${totalPercentage}%`;
+            
+            // 每个类别占据固定的60度扇形区域（360/6）
+            const sectorAngle = (2 * Math.PI) / categories.length;
+            // 每10%对应的半径比例
+            const radiusPer10Percent = radius / 10;
+            
+            categories.forEach((category, index) => {
+                const percentage = percentages[index];
+                // 计算当前扇形的起始角度（从顶部开始）
+                const startAngle = -Math.PI / 2 + (index * sectorAngle);
+                const endAngleSector = startAngle + sectorAngle;
+                
+                // 绘制扇形边框（整个60度区域）
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngleSector);
+                ctx.closePath();
+                ctx.strokeStyle = '#dddddd';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 按10%为单位绘制多层颜色
+                const layers = Math.floor(percentage / 10);
+                for (let layer = 1; layer <= layers; layer++) {
+                    const innerRadius = (layer - 1) * radiusPer10Percent;
+                    const outerRadius = layer * radiusPer10Percent;
+                    
+                    // 绘制当前层
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, outerRadius, startAngle, endAngleSector);
+                    ctx.arc(centerX, centerY, innerRadius, endAngleSector, startAngle, true);
+                    ctx.closePath();
+                    
+                    // 使用预定义的分层颜色
+                    ctx.fillStyle = category.layers[layer - 1];
+                    ctx.fill();
+                    
+                    // 绘制层与层之间的分隔线
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, outerRadius, startAngle, endAngleSector);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+                
+                // 计算类别名称位置（扇形中央）
+                const midAngle = startAngle + (sectorAngle / 2);
+                const nameRadius = radius * 0.5; // 名称距离中心的距离
+                const nameX = centerX + Math.cos(midAngle) * nameRadius;
+                const nameY = centerY + Math.sin(midAngle) * nameRadius;
+                
+                // 绘制类别名称（粗体大字）
+                ctx.font = 'bold 18px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = percentage > 0 ? '#333333' : '#999999';
+                ctx.fillText(category.name, nameX, nameY);
+                
+                // 计算百分比位置（扇形外围）
+                const percentRadius = radius * 0.95; // 百分比距离中心的距离（更靠近边缘）
+                const percentX = centerX + Math.cos(midAngle) * percentRadius;
+                const percentY = centerY + Math.sin(midAngle) * percentRadius;
+                
+                // 绘制百分比（外围）
+                ctx.font = '15px Inter, sans-serif';
+                ctx.fillStyle = percentage > 0 ? category.color : '#999999';
+                ctx.fillText(`${percentage}%`, percentX, percentY);
+            });
+        }
+        
+        // 创建输入控件
+        function createInputControls() {
+            const container = document.getElementById('inputsContainer');
+            container.innerHTML = '';
+            
+            categories.forEach((category, index) => {
+                // 根据类别选择合适的图标
+                let icon = "circle";
+                switch(category.name) {
+                    case "財富": icon = "money"; break;
+                    case "健康": icon = "heartbeat"; break;
+                    case "時間": icon = "clock-o"; break;
+                    case "孝順": icon = "home"; break;
+                    case "旅遊": icon = "plane"; break;
+                    case "成就": icon = "trophy"; break;
+                }
+                
+                const inputGroup = document.createElement('div');
+                inputGroup.className = 'flex flex-col sm:flex-row sm:items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors';
+                
+                // 标签
+                const label = document.createElement('label');
+                label.className = 'flex items-center text-gray-700 font-medium w-full sm:w-24';
+                label.innerHTML = `<i class="fa fa-${icon} mr-2 text-${getColorClass(category.color)}"></i>${category.name}`;
+                label.htmlFor = `input-${index}`;
+                
+                // 输入框和滑块容器
+                const inputContainer = document.createElement('div');
+                inputContainer.className = 'flex-1 flex flex-col sm:flex-row sm:items-center gap-2';
+                
+                // 滑块（以10为步长）
+                const slider = document.createElement('input');
+                slider.type = 'range';
+                slider.id = `slider-${index}`;
+                slider.min = 0;
+                slider.max = 100;
+                slider.step = 10;
+                slider.value = percentages[index];
+                slider.className = 'w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer';
+                slider.style.accentColor = category.color;
+                
+                // 输入框（只能输入10的倍数）
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.id = `input-${index}`;
+                input.min = 0;
+                input.max = 100;
+                input.step = 10;
+                input.value = percentages[index];
+                input.className = 'w-16 h-10 px-3 border border-gray-300 rounded-lg input-focus text-center';
+                input.addEventListener('change', (e) => {
+                    let value = parseInt(e.target.value) || 0;
+                    // 确保值是10的倍数，并且在0-100范围内
+                    value = Math.max(0, Math.min(100, Math.round(value / 10) * 10));
+                    updatePercentage(index, value);
+                });
+                
+                // 百分比符号
+                const percentSign = document.createElement('span');
+                percentSign.className = 'text-gray-500';
+                percentSign.textContent = '%';
+                
+                // 组装
+                inputContainer.appendChild(slider);
+                inputContainer.appendChild(input);
+                inputContainer.appendChild(percentSign);
+                inputGroup.appendChild(label);
+                inputGroup.appendChild(inputContainer);
+                container.appendChild(inputGroup);
+                
+                // 为滑块添加事件监听
+                slider.addEventListener('input', (e) => {
+                    updatePercentage(index, parseInt(e.target.value));
+                });
+            });
+        }
+        
+        // 获取颜色对应的Tailwind类
+        function getColorClass(color) {
+            const colorMap = {
+                "#FACC15": "yellow-500",
+                "#22C55E": "green-500",
+                "#EF4444": "red-500",
+                "#F97316": "orange-500",
+                "#A855F7": "purple-500",
+                "#93C5FD": "lightblue-500"
+            };
+            return colorMap[color] || "gray-500";
+        }
+        
+        // 更新百分比
+        function updatePercentage(index, value) {
+            // 更新当前值
+            percentages[index] = value;
+            
+            // 更新UI
+            updateInputValues();
+            drawChart();
+        }
+        
+        // 更新输入框的值
+        function updateInputValues() {
+            percentages.forEach((percent, index) => {
+                document.getElementById(`input-${index}`).value = percent;
+                document.getElementById(`slider-${index}`).value = percent;
+            });
+        }
+        
+        // 重置为零
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            percentages = Array(categories.length).fill(0);
+            
+            // 更新UI
+            updateInputValues();
+            drawChart();
+            
+            // 添加重置动画效果
+            canvas.classList.add('scale-95', 'opacity-70');
+            setTimeout(() => {
+                canvas.classList.remove('scale-95', 'opacity-70');
+            }, 300);
+        });
+        
+        // 六六大顺的人生（全部设为100%）
+        document.getElementById('perfectBtn').addEventListener('click', () => {
+            percentages = Array(categories.length).fill(100);
+            
+            // 更新UI
+            updateInputValues();
+            drawChart();
+            
+            // 添加动画效果
+            canvas.classList.add('scale-105', 'shadow-lg');
+            setTimeout(() => {
+                canvas.classList.remove('scale-105', 'shadow-lg');
+            }, 500);
+        });
+        
+        // 初始化
+        createInputControls();
+        drawChart();
+    </script>
+
+
+</body></html>
+    
